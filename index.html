@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>AI Smart Energy Guardian – PQ Analyser</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@400;600;700;900&display=swap"
+    rel="stylesheet" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    :root {
+      --bg: #0f172a;
+      --bg2: #1e293b;
+      --bgc: #162032;
+      --blue: #38bdf8;
+      --blue2: #0ea5e9;
+      --blueg: rgba(56, 189, 248, .3);
+      --green: #22c55e;
+      --greeng: rgba(34, 197, 94, .3);
+      --yellow: #facc15;
+      --yellowg: rgba(250, 204, 21, .3);
+      --red: #ef4444;
+      --redg: rgba(239, 68, 68, .3);
+      --txt: #f1f5f9;
+      --muted: #94a3b8;
+      --border: rgba(56, 189, 248, .13);
+      --r: 14px;
+      --r2: 20px;
+    }
+
+    html {
+      scroll-behavior: smooth
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--txt);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: linear-gradient(rgba(56, 189, 248, .04) 1px, transparent 1px), linear-gradient(90deg, rgba(56, 189, 248, .04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0
+    }
+
+    /* ── wrapper ── */
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px
+    }
+
+    /* ── top nav ── */
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 14px 20px;
+      background: rgba(30, 41, 59, .85);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--r2);
+      margin-bottom: 20px
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    .nav-logo {
+      font-size: 26px
+    }
+
+    .nav-title {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(12px, 2.2vw, 17px);
+      font-weight: 700;
+      color: var(--blue);
+      text-shadow: 0 0 14px var(--blueg)
+    }
+
+    .nav-sub {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px
+    }
+
+    .nav-r {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap
+    }
+
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(34, 197, 94, .13);
+      border: 1px solid var(--green);
+      border-radius: 20px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--green)
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pd 1.4s infinite
+    }
+
+    @keyframes pd {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1)
+      }
+
+      50% {
+        opacity: .4;
+        transform: scale(.75)
+      }
+    }
+
+    .clk {
+      font-family: 'Orbitron', monospace;
+      font-size: 11px;
+      color: var(--muted)
+    }
+
+    /* ── health strip ── */
+    .health-strip {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      background: var(--bgc);
+      border: 1px solid var(--border);
+      border-radius: var(--r2);
+      padding: 18px 22px;
+      margin-bottom: 20px
+    }
+
+    .health-ring {
+      position: relative;
+      width: 100px;
+      height: 100px;
+      flex-shrink: 0
+    }
+
+    .health-ring svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg)
+    }
+
+    .htrack {
+      fill: none;
+      stroke: rgba(255, 255, 255, .07);
+      stroke-width: 12
+    }
+
+    .harc {
+      fill: none;
+      stroke-width: 12;
+      stroke-linecap: round;
+      transition: stroke-dashoffset .9s, stroke .5s
+    }
+
+    .hcenter {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center
+    }
+
+    .hnum {
+      font-family: 'Orbitron', monospace;
+      font-size: 22px;
+      font-weight: 900;
+      transition: color .5s
+    }
+
+    .hlbl {
+      font-family: 'Orbitron', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      transition: color .5s
+    }
+
+    .health-info {
+      flex: 1;
+      min-width: 180px
+    }
+
+    .health-tagline {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px
+    }
+
+    .events-mini {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px
+    }
+
+    .ev-pill {
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      border: 1px solid;
+      background: rgba(0, 0, 0, .2)
+    }
+
+    .ev-pill.red {
+      border-color: var(--red);
+      color: var(--red)
+    }
+
+    .ev-pill.yellow {
+      border-color: var(--yellow);
+      color: var(--yellow)
+    }
+
+    .ev-pill.ok {
+      border-color: var(--green);
+      color: var(--green)
+    }
+
+    .upd {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 8px
+    }
+
+    /* ── section grid (icons) ── */
+    .sec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px
+    }
+
+    .sec-btn {
+      background: var(--bgc);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r2);
+      padding: 18px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: all .25s;
+      text-align: center;
+      position: relative;
+      overflow: hidden
+    }
+
+    .sec-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--blue);
+      opacity: 0;
+      transition: opacity .2s
+    }
+
+    .sec-btn:hover::after {
+      opacity: .04
+    }
+
+    .sec-btn.active {
+      border-color: var(--blue);
+      box-shadow: 0 0 18px var(--blueg)
+    }
+
+    .sec-btn-icon {
+      font-size: 28px;
+      line-height: 1
+    }
+
+    .sec-btn-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--muted);
+      line-height: 1.3
+    }
+
+    .sec-btn.active .sec-btn-label {
+      color: var(--blue)
+    }
+
+    .sec-btn-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green)
+    }
+
+    .sec-btn-badge.warn {
+      background: var(--yellow)
+    }
+
+    .sec-btn-badge.danger {
+      background: var(--red)
+    }
+
+    /* ── accordion panel ── */
+    .panel {
+      display: none;
+      background: var(--bgc);
+      border: 1px solid var(--border);
+      border-radius: var(--r2);
+      padding: 20px;
+      margin-bottom: 20px;
+      animation: fadeIn .25s ease
+    }
+
+    .panel.open {
+      display: block
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-6px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 8px
+    }
+
+    .panel-title {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(12px, 2vw, 15px);
+      font-weight: 700;
+      color: var(--blue);
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .close-btn {
+      background: rgba(56, 189, 248, .1);
+      border: 1px solid var(--blue);
+      border-radius: 8px;
+      color: var(--blue);
+      font-size: 12px;
+      padding: 4px 12px;
+      cursor: pointer;
+      font-weight: 700
+    }
+
+    /* ── data tables / grids ── */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px
+    }
+
+    .phase-cell {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 14px;
+      text-align: center
+    }
+
+    .pb {
+      display: inline-block;
+      font-family: 'Orbitron', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 20px;
+      margin-bottom: 8px;
+      background: rgba(56, 189, 248, .13);
+      color: var(--blue)
+    }
+
+    .pb.a {
+      background: rgba(56, 189, 248, .13);
+      color: var(--blue)
+    }
+
+    .pb.b {
+      background: rgba(250, 204, 21, .13);
+      color: var(--yellow)
+    }
+
+    .pb.c {
+      background: rgba(34, 197, 94, .13);
+      color: var(--green)
+    }
+
+    .pb.n {
+      background: rgba(239, 68, 68, .13);
+      color: var(--red)
+    }
+
+    .pb.tot {
+      background: rgba(168, 85, 247, .13);
+      color: #c084fc
+    }
+
+    .pv {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(16px, 3vw, 22px);
+      font-weight: 800
+    }
+
+    .pu {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px
+    }
+
+    .pr {
+      font-size: 10px;
+      color: rgba(148, 163, 184, .5);
+      margin-top: 2px;
+      font-family: monospace
+    }
+
+    .row3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px
+    }
+
+    .info-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px
+    }
+
+    .ic-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted)
+    }
+
+    .ic-val {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(18px, 3.5vw, 24px);
+      font-weight: 800;
+      color: var(--blue)
+    }
+
+    .ic-sub {
+      font-size: 11px;
+      color: var(--muted)
+    }
+
+    /* ── THD bar ── */
+    .thd-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px
+    }
+
+    .thd-lbl {
+      font-size: 12px;
+      color: var(--muted);
+      width: 80px;
+      flex-shrink: 0
+    }
+
+    .thd-bg {
+      flex: 1;
+      height: 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, .07)
+    }
+
+    .thd-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width .7s ease
+    }
+
+    .thd-pct {
+      font-family: 'Orbitron', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      width: 55px;
+      text-align: right;
+      flex-shrink: 0
+    }
+
+    /* ── PF gauge row ── */
+    .pf-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap
+    }
+
+    .pf-phase {
+      font-family: 'Orbitron', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      width: 30px;
+      flex-shrink: 0
+    }
+
+    .pf-arc-wrap {
+      position: relative;
+      width: 70px;
+      height: 38px;
+      flex-shrink: 0;
+      overflow: hidden
+    }
+
+    .pf-arc-wrap svg {
+      width: 70px;
+      height: 70px;
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform: rotate(180deg)
+    }
+
+    .pf-val {
+      font-family: 'Orbitron', monospace;
+      font-size: 14px;
+      font-weight: 800
+    }
+
+    /* ── temperature ── */
+    .temp-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 20px
+    }
+
+    .temp-icon {
+      font-size: 48px
+    }
+
+    .temp-val {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(36px, 7vw, 56px);
+      font-weight: 900
+    }
+
+    .temp-bar {
+      width: 100%;
+      max-width: 300px;
+      height: 12px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #38bdf8, #22c55e, #facc15, #ef4444);
+      margin: 6px 0
+    }
+
+    .temp-needle {
+      width: 3px;
+      height: 22px;
+      background: #fff;
+      border-radius: 2px;
+      margin: -17px 0 0;
+      position: relative;
+      transition: left .6s
+    }
+
+    /* ── waveform canvas ── */
+    .wf-wrap {
+      background: rgba(0, 0, 0, .35);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+      height: 160px;
+      position: relative
+    }
+
+    #wfCanvas {
+      width: 100%;
+      height: 100%
+    }
+
+    .wf-legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 8px
+    }
+
+    .wfl {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--muted)
+    }
+
+    .wfl-dot {
+      width: 18px;
+      height: 3px;
+      border-radius: 2px
+    }
+
+    /* ── harmonics chart ── */
+    .hchar {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      height: 120px;
+      padding: 8px;
+      background: rgba(0, 0, 0, .3);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      margin-top: 10px
+    }
+
+    .hcol {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 3px;
+      height: 100%
+    }
+
+    .hbar {
+      width: 100%;
+      min-height: 2px;
+      border-radius: 3px 3px 0 0;
+      transition: height .6s ease
+    }
+
+    .hord {
+      font-size: 8px;
+      color: var(--muted)
+    }
+
+    /* ── register table ── */
+    .reg-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 4px
+    }
+
+    .reg-table th {
+      background: rgba(56, 189, 248, .08);
+      color: var(--blue);
+      font-family: 'Orbitron', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border)
+    }
+
+    .reg-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, .04);
+      font-family: monospace;
+      vertical-align: middle
+    }
+
+    .reg-table tr:last-child td {
+      border-bottom: none
+    }
+
+    .reg-table tr:hover td {
+      background: rgba(56, 189, 248, .04)
+    }
+
+    .reg-hex {
+      color: var(--blue);
+      font-weight: 700
+    }
+
+    .reg-size {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 10px;
+      color: var(--muted)
+    }
+
+    /* ── angle table ── */
+    .angle-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px
+    }
+
+    .angle-cell {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 12px;
+      text-align: center
+    }
+
+    .angle-lbl {
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 4px
+    }
+
+    .angle-val {
+      font-family: 'Orbitron', monospace;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--yellow)
+    }
+
+    /* ── unbalance bar ── */
+    .unbal-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      margin-bottom: 12px
+    }
+
+    .unbal-bg {
+      flex: 1;
+      height: 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, .07)
+    }
+
+    .unbal-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width .7s
+    }
+
+    .unbal-pct {
+      font-family: 'Orbitron', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      width: 55px;
+      text-align: right;
+      flex-shrink: 0
+    }
+
+    /* ── freq display ── */
+    .freq-big {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 12px
+    }
+
+    .freq-num {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(30px, 6vw, 46px);
+      font-weight: 900;
+      color: var(--blue);
+      text-shadow: 0 0 20px var(--blueg)
+    }
+
+    .freq-unit {
+      font-size: 13px;
+      color: var(--muted)
+    }
+
+    /* ── divider ── */
+    .div {
+      height: 1px;
+      background: linear-gradient(90deg, var(--blue), transparent);
+      opacity: .3;
+      margin: 14px 0
+    }
+
+    /* ── badge ── */
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      border: 1px solid
+    }
+
+    .badge.g {
+      border-color: var(--green);
+      color: var(--green);
+      background: rgba(34, 197, 94, .12)
+    }
+
+    .badge.r {
+      border-color: var(--red);
+      color: var(--red);
+      background: rgba(239, 68, 68, .12)
+    }
+
+    .badge.y {
+      border-color: var(--yellow);
+      color: var(--yellow);
+      background: rgba(250, 204, 21, .12)
+    }
+
+    /* ── scrollbar ── */
+    ::-webkit-scrollbar {
+      width: 5px
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg)
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--blue);
+      border-radius: 3px
+    }
+
+    @media(max-width:640px) {
+      .wrap {
+        padding: 10px
+      }
+
+      .nav {
+        padding: 10px 14px
+      }
+
+      .sec-grid {
+        grid-template-columns: repeat(auto-fill, minmax(90px, 1fr))
+      }
+
+      .sec-btn {
+        padding: 14px 8px
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+
+    <!-- ═══ TOP NAV ═══ -->
+    <nav class="nav">
+      <div class="nav-brand">
+        <span class="nav-logo">⚡</span>
+        <div>
+          <div class="nav-title">AI Smart Energy Guardian</div>
+          <div class="nav-sub">ADE9000 Power Quality Analyser</div>
+        </div>
+      </div>
+      <div class="nav-r">
+        <div class="live-badge">
+          <div class="live-dot"></div>LIVE
+        </div>
+        <div class="clk" id="clk">--:--:--</div>
+      </div>
+    </nav>
+
+    <!-- ═══ HEALTH STRIP ═══ -->
+    <div class="health-strip">
+      <div class="health-ring">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="hglow">
+              <feGaussianBlur stdDeviation="3" result="b" />
+              <feMerge>
+                <feMergeNode in="b" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+          <circle class="htrack" cx="50" cy="50" r="40" />
+          <circle class="harc" id="harc" cx="50" cy="50" r="40" stroke-dasharray="251.2" stroke-dashoffset="251.2"
+            stroke="#22c55e" filter="url(#hglow)" />
+        </svg>
+        <div class="hcenter">
+          <div class="hnum status-green" id="hnum" style="color:#22c55e">--</div>
+          <div class="hlbl" id="hlbl" style="color:#22c55e">GOOD</div>
+        </div>
+      </div>
+      <div class="health-info">
+        <div class="health-tagline" id="htagline">Initialising…</div>
+        <div class="events-mini" id="events-mini"></div>
+        <div class="upd" id="upd">Last updated: --</div>
+      </div>
+    </div>
+
+    <!-- ═══ SECTION ICON GRID ═══ -->
+    <div class="sec-grid" id="sec-grid">
+      <!-- Injected by JS -->
+    </div>
+
+    <!-- ═══ PANELS ═══ -->
+    <div id="panels-wrap"></div>
+
+  </div><!-- /wrap -->
+
+  <script src="data.js"></script>
+  <script>
+    // ── Clock ─────────────────────────────────────────────────────────────────────
+    setInterval(() => {
+      document.getElementById('clk').textContent = new Date().toLocaleTimeString('en-IN', { hour12: false });
+    }, 1000);
+
+    // ── Section definitions ───────────────────────────────────────────────────────
+    const SECTIONS = [
+      { id: 's1', icon: '🔋', label: 'Basic Power\nMeasurements', badgeFn: d => badge1(d) },
+      { id: 's2', icon: '⚡', label: 'RMS Voltage\n& Current', badgeFn: d => badge2(d) },
+      { id: 's3', icon: '🎯', label: 'Fundamental\nPower & RMS', badgeFn: () => 'ok' },
+      { id: 's4', icon: '🌓', label: 'Half-Cycle\nRMS', badgeFn: () => 'ok' },
+      { id: 's5', icon: '📊', label: '10/12-Cycle\nRMS', badgeFn: () => 'ok' },
+      { id: 's6', icon: '📐', label: 'PQ Indices\nTHD/PF/Freq', badgeFn: d => badge6(d) },
+      { id: 's7', icon: '🌡️', label: 'Temperature', badgeFn: d => badge7(d) },
+      { id: 's8', icon: '〰️', label: 'Waveform\nData', badgeFn: () => 'ok' },
+      { id: 's9', icon: '🗄️', label: 'Direct Register\nAccess', badgeFn: () => 'ok' },
+    ];
+
+    function badge1(d) { return d.V1 < 207 || d.V1 > 253 ? 'danger' : d.sec1.A.P > 3000 ? 'warn' : 'ok'; }
+    function badge2(d) { const u = d.sec2.vUnbal; return u > 3 ? 'danger' : u > 1 ? 'warn' : 'ok'; }
+    function badge6(d) { return d.sec6.THDV.A > 5 || d.sec6.PF.A < 0.9 ? 'warn' : 'ok'; }
+    function badge7(d) { return d.sec7.temp > 70 ? 'danger' : d.sec7.temp > 55 ? 'warn' : 'ok'; }
+
+    // ── Build icon grid ───────────────────────────────────────────────────────────
+    const grid = document.getElementById('sec-grid');
+    const panWrap = document.getElementById('panels-wrap');
+    SECTIONS.forEach(s => {
+      // Button
+      const btn = document.createElement('div');
+      btn.className = 'sec-btn'; btn.id = 'btn-' + s.id; btn.tabIndex = 0;
+      btn.innerHTML = `<span class="sec-btn-badge" id="badge-${s.id}"></span>
+    <div class="sec-btn-icon">${s.icon}</div>
+    <div class="sec-btn-label">${s.label.replace('\n', '<br>')}</div>`;
+      btn.addEventListener('click', () => togglePanel(s.id));
+      btn.addEventListener('keydown', e => { if (e.key === 'Enter') togglePanel(s.id); });
+      grid.appendChild(btn);
+
+      // Panel shell
+      const pan = document.createElement('div');
+      pan.className = 'panel'; pan.id = 'pan-' + s.id;
+      pan.innerHTML = `<div class="panel-head">
+    <div class="panel-title">${s.icon} ${s.label.replace('\n', ' ')}</div>
+    <button class="close-btn" onclick="closePanel('${s.id}')">✕ Close</button>
+  </div><div id="body-${s.id}"></div>`;
+      panWrap.appendChild(pan);
+    });
+
+    // ── Panel toggle ──────────────────────────────────────────────────────────────
+    let currentPanel = null;
+    function togglePanel(id) {
+      if (currentPanel === id) { closePanel(id); return; }
+      if (currentPanel) closePanel(currentPanel);
+      const pan = document.getElementById('pan-' + id);
+      const btn = document.getElementById('btn-' + id);
+      pan.classList.add('open');
+      btn.classList.add('active');
+      pan.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      currentPanel = id;
+      renderPanel(id);
+    }
+    function closePanel(id) {
+      document.getElementById('pan-' + id).classList.remove('open');
+      document.getElementById('btn-' + id).classList.remove('active');
+      if (currentPanel === id) currentPanel = null;
+    }
+
+    // ── Color helpers ─────────────────────────────────────────────────────────────
+    const G = '#22c55e', Y = '#facc15', R = '#ef4444', B = '#38bdf8';
+    function vColor(v) { return v >= 210 && v <= 250 ? G : R; }
+    function thdColor(t) { return t <= 3 ? G : t <= 5 ? Y : R; }
+    function pfColor(p) { return p >= 0.95 ? G : p >= 0.9 ? Y : R; }
+    function fmtV(v, d = 2) { return v.toFixed(d); }
+
+    function phaseCell(phase, cls, val, unit, rawVal) {
+      return `<div class="phase-cell">
+    <div class="pb ${cls}">${phase}</div>
+    <div class="pv" style="color:${vColor(unit === 'V' ? val : 230)}">${val.toFixed(2)}</div>
+    <div class="pu">${unit}</div>
+    ${rawVal !== undefined ? `<div class="pr">RAW: 0x${rawVal.toString(16).toUpperCase()}</div>` : ''}
+  </div>`;
+    }
+
+    function powerCell(phase, cls, P, Q, S) {
+      return `<div class="phase-cell">
+    <div class="pb ${cls}">${phase}</div>
+    <div class="pv">${(P / 1000).toFixed(3)}</div><div class="pu">kW (Active)</div>
+    <div style="margin-top:6px;font-family:'Orbitron',monospace;font-size:14px;color:${Y}">${(Q / 1000).toFixed(3)} <span style="font-size:10px;color:var(--muted)">kVAR</span></div>
+    <div style="font-family:'Orbitron',monospace;font-size:14px;color:var(--muted)">${(S / 1000).toFixed(3)} <span style="font-size:10px">kVA</span></div>
+  </div>`;
+    }
+
+    // ── Render each panel body ────────────────────────────────────────────────────
+    let latestData = null;
+
+    function renderPanel(id) {
+      if (!latestData) return;
+      const d = latestData;
+      const body = document.getElementById('body-' + id);
+
+      if (id === 's1') {
+        const { A, B, C, total } = d.sec1;
+        body.innerHTML = `
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Active (P = V·I·cosΦ) &nbsp;|&nbsp; Reactive (Q = V·I·sinΦ) &nbsp;|&nbsp; Apparent (S = V·I)</p>
+      <div class="phase-grid">
+        ${powerCell('Phase A', 'a', A.P, A.Q, A.S)}
+        ${powerCell('Phase B', 'b', B.P, B.Q, B.S)}
+        ${powerCell('Phase C', 'c', C.P, C.Q, C.S)}
+        <div class="phase-cell">
+          <div class="pb tot">3Φ Total</div>
+          <div class="pv" style="color:#c084fc">${(total.P / 1000).toFixed(3)}</div><div class="pu">kW</div>
+          <div style="margin-top:6px;font-family:'Orbitron',monospace;font-size:14px;color:${Y}">${(total.Q / 1000).toFixed(3)} <span style="font-size:10px;color:var(--muted)">kVAR</span></div>
+          <div style="font-family:'Orbitron',monospace;font-size:14px;color:var(--muted)">${(total.S / 1000).toFixed(3)} <span style="font-size:10px">kVA</span></div>
+        </div>
+      </div>
+      <div class="div"></div>
+      <div style="font-size:11px;color:var(--muted)">Raw register codes (32-bit signed):</div>
+      <div class="phase-grid" style="margin-top:8px">
+        <div class="phase-cell"><div class="pb a">A – P</div><div class="pr" style="font-size:13px;color:var(--blue)">0x${A.rawP.toString(16).toUpperCase().padStart(8, '0')}</div></div>
+        <div class="phase-cell"><div class="pb b">B – P</div><div class="pr" style="font-size:13px;color:var(--blue)">0x${B.rawP.toString(16).toUpperCase().padStart(8, '0')}</div></div>
+        <div class="phase-cell"><div class="pb c">C – P</div><div class="pr" style="font-size:13px;color:var(--blue)">0x${C.rawP.toString(16).toUpperCase().padStart(8, '0')}</div></div>
+      </div>`;
+      }
+
+      else if (id === 's2') {
+        const { V, I, vAvg, vUnbal } = d.sec2;
+        const uc = vUnbal < 1 ? G : vUnbal < 3 ? Y : R;
+        body.innerHTML = `
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px">Voltage RMS (Full Cycle)</div>
+      <div class="phase-grid">
+        ${phaseCell('VA', 'a', V.A, 'V', V.rawA)}
+        ${phaseCell('VB', 'b', V.B, 'V', V.rawB)}
+        ${phaseCell('VC', 'c', V.C, 'V', V.rawC)}
+        <div class="phase-cell"><div class="pb" style="background:rgba(168,85,247,.13);color:#c084fc">AVG</div>
+          <div class="pv">${vAvg.toFixed(2)}</div><div class="pu">V</div></div>
+      </div>
+      <div class="unbal-row">
+        <div style="font-size:12px;color:var(--muted);flex-shrink:0;width:130px">⚖ Voltage Unbalance</div>
+        <div class="unbal-bg"><div class="unbal-fill" style="width:${Math.min(vUnbal * 10, 100)}%;background:${uc}"></div></div>
+        <div class="unbal-pct" style="color:${uc}">${vUnbal.toFixed(2)}%</div>
+        <span class="badge ${vUnbal < 1 ? 'g' : vUnbal < 3 ? 'y' : 'r'}" style="flex-shrink:0">${vUnbal < 1 ? 'GOOD' : vUnbal < 3 ? 'WARN' : 'CRITICAL'}</span>
+      </div>
+      <div class="div"></div>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px">Current RMS (Full Cycle)</div>
+      <div class="phase-grid">
+        ${phaseCell('IA', 'a', I.A, 'A', I.rawA)}
+        ${phaseCell('IB', 'b', I.B, 'A', I.rawB)}
+        ${phaseCell('IC', 'c', I.C, 'A', I.rawC)}
+        ${phaseCell('IN', 'n', I.N, 'A', I.rawN)}
+      </div>`;
+      }
+
+      else if (id === 's3') {
+        const { VF, IF, PA } = d.sec3;
+        body.innerHTML = `
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px">Fundamental Voltage RMS <span style="color:var(--blue);font-size:10px">(harmonics removed)</span></div>
+      <div class="phase-grid">
+        ${phaseCell('VA₁', 'a', VF.A, 'V', undefined)}
+        ${phaseCell('VB₁', 'b', VF.B, 'V', undefined)}
+        ${phaseCell('VC₁', 'c', VF.C, 'V', undefined)}
+      </div>
+      <div class="div"></div>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px">Fundamental Current RMS</div>
+      <div class="phase-grid">
+        ${phaseCell('IA₁', 'a', IF.A, 'A', undefined)}
+        ${phaseCell('IB₁', 'b', IF.B, 'A', undefined)}
+        ${phaseCell('IC₁', 'c', IF.C, 'A', undefined)}
+      </div>
+      <div class="div"></div>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px">Fundamental Active Power (Phase A)</div>
+      <div class="row3">
+        <div class="info-card"><div class="ic-label">Fund. Active (P₁)</div><div class="ic-val" style="color:${G}">${(PA.P / 1000).toFixed(3)} kW</div></div>
+        <div class="info-card"><div class="ic-label">Fund. Reactive (Q₁)</div><div class="ic-val" style="color:${Y}">${(PA.Q / 1000).toFixed(3)} kVAR</div></div>
+        <div class="info-card"><div class="ic-label">Fund. Apparent (S₁)</div><div class="ic-val" style="color:var(--muted)">${(PA.S / 1000).toFixed(3)} kVA</div></div>
+      </div>`;
+      }
+
+      else if (id === 's4') {
+        const { V, I } = d.sec4;
+        body.innerHTML = `
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Half-cycle RMS values — used for fast sag/swell detection (updates every half power cycle ~10 ms)</p>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px">Half-Cycle Voltage RMS</div>
+      <div class="phase-grid">
+        ${phaseCell('VA½', 'a', V.A, 'V', undefined)}
+        ${phaseCell('VB½', 'b', V.B, 'V', undefined)}
+        ${phaseCell('VC½', 'c', V.C, 'V', undefined)}
+      </div>
+      <div class="div"></div>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px">Half-Cycle Current RMS</div>
+      <div class="phase-grid">
+        ${phaseCell('IA½', 'a', I.A, 'A', undefined)}
+        ${phaseCell('IB½', 'b', I.B, 'A', undefined)}
+        ${phaseCell('IC½', 'c', I.C, 'A', undefined)}
+        ${phaseCell('IN½', 'n', I.N, 'A', undefined)}
+      </div>
+      <div class="div"></div>
+      <div style="font-size:12px;color:var(--muted)">
+        Sag detection: Voltage &lt; <span style="color:${Y}">90% of 230 V = 207 V</span><br>
+        Swell detection: Voltage &gt; <span style="color:${R}">110% of 230 V = 253 V</span>
+      </div>`;
+      }
+
+      else if (id === 's5') {
+        const { V, I } = d.sec5;
+        body.innerHTML = `
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">10/12-cycle RMS — averaged over 10 cycles (200 ms at 50 Hz). Reduces noise for stable readings.</p>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px">10/12-Cycle Voltage RMS</div>
+      <div class="phase-grid">
+        ${phaseCell('VA₁₀', 'a', V.A, 'V', undefined)}
+        ${phaseCell('VB₁₀', 'b', V.B, 'V', undefined)}
+        ${phaseCell('VC₁₀', 'c', V.C, 'V', undefined)}
+      </div>
+      <div class="div"></div>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px">10/12-Cycle Current RMS</div>
+      <div class="phase-grid">
+        ${phaseCell('IA₁₀', 'a', I.A, 'A', undefined)}
+        ${phaseCell('IB₁₀', 'b', I.B, 'A', undefined)}
+        ${phaseCell('IC₁₀', 'c', I.C, 'A', undefined)}
+        ${phaseCell('IN₁₀', 'n', I.N, 'A', undefined)}
+      </div>`;
+      }
+
+      else if (id === 's6') {
+        const { THDV, THDI, PF, Freq, Angle } = d.sec6;
+        const thdBars = (label, v) => `
+      <div class="thd-row">
+        <div class="thd-lbl">${label}</div>
+        <div class="thd-bg"><div class="thd-fill" style="width:${Math.min(v * 10, 100)}%;background:${thdColor(v)}"></div></div>
+        <div class="thd-pct" style="color:${thdColor(v)}">${v.toFixed(2)}%</div>
+        <span class="badge ${v <= 3 ? 'g' : v <= 5 ? 'y' : 'r'}" style="font-size:10px">${v <= 3 ? 'GOOD' : v <= 5 ? 'WARN' : 'ALERT'}</span>
+      </div>`;
+        body.innerHTML = `
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px">Total Harmonic Distortion</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:10px">THD% = √(V₂²+V₃²+…+Vₙ²) / V₁ × 100 &nbsp;|&nbsp; Limit: 5% (IEEE 519)</div>
+      ${thdBars('V-THD A', THDV.A)}${thdBars('V-THD B', THDV.B)}${thdBars('V-THD C', THDV.C)}
+      <div class="div"></div>
+      ${thdBars('I-THD A', THDI.A)}${thdBars('I-THD B', THDI.B)}${thdBars('I-THD C', THDI.C)}
+      <div class="div"></div>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px">Power Factor</div>
+      <div class="phase-grid" style="margin-bottom:14px">
+        ${['A', 'B', 'C'].map((p, i) => { const pf = [PF.A, PF.B, PF.C][i]; return `<div class="phase-cell"><div class="pb ${p.toLowerCase()}">${p}</div><div class="pv" style="color:${pfColor(pf)}">${pf.toFixed(3)}</div><div class="pu">PF = P/S</div><span class="badge ${pf >= 0.95 ? 'g' : pf >= 0.9 ? 'y' : 'r'}" style="margin-top:4px">${pf >= 0.95 ? 'GOOD' : pf >= 0.9 ? 'FAIR' : 'POOR'}</span></div>`; }).join('')}
+      </div>
+      <div class="div"></div>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px">Frequency</div>
+      <div class="freq-big">
+        ${['A', 'B', 'C'].map((p, i) => { const f = [Freq.A, Freq.B, Freq.C][i]; const ok = f >= 49.5 && f <= 50.5; return `<div style="text-align:center"><div class="freq-num" style="font-size:clamp(20px,4vw,30px)">${f.toFixed(3)}</div><div class="freq-unit">Hz – Phase ${p}</div><span class="badge ${ok ? 'g' : 'r'}" style="margin-top:4px">${ok ? 'STABLE' : 'DEVIATION'}</span></div>`; }).join('<div style="width:1px;background:var(--border)"></div>')}
+      </div>
+      <div class="div"></div>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px">Phase Angles</div>
+      <div class="angle-grid">
+        <div class="angle-cell"><div class="angle-lbl">VA ↔ IA</div><div class="angle-val">${Angle.VA_IA.toFixed(1)}°</div></div>
+        <div class="angle-cell"><div class="angle-lbl">VB ↔ IB</div><div class="angle-val">${Angle.VB_IB.toFixed(1)}°</div></div>
+        <div class="angle-cell"><div class="angle-lbl">VC ↔ IC</div><div class="angle-val">${Angle.VC_IC.toFixed(1)}°</div></div>
+        <div class="angle-cell"><div class="angle-lbl">VA ↔ VB</div><div class="angle-val" style="color:${B}">${Angle.VA_VB.toFixed(2)}°</div></div>
+        <div class="angle-cell"><div class="angle-lbl">VB ↔ VC</div><div class="angle-val" style="color:${B}">${Angle.VB_VC.toFixed(2)}°</div></div>
+      </div>`;
+      }
+
+      else if (id === 's7') {
+        const t = d.sec7.temp;
+        const tc = t < 40 ? B : t < 55 ? G : t < 70 ? Y : R;
+        const needlePct = Math.min(Math.max((t - 20) / (100 - 20), 0), 1) * 100;
+        body.innerHTML = `
+      <div class="temp-card">
+        <div class="temp-icon">${t < 55 ? '🌡️' : '🔥'}</div>
+        <div class="temp-val" style="color:${tc}">${t.toFixed(1)}°C</div>
+        <div style="font-size:13px;color:var(--muted)">ADE9000 Die Temperature</div>
+        <div class="temp-bar" style="position:relative">
+          <div style="position:absolute;top:-4px;left:${needlePct}%;transform:translateX(-50%);
+            width:3px;height:20px;background:#fff;border-radius:2px;box-shadow:0 0 6px #fff;transition:left .6s"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;width:100%;max-width:300px;font-size:10px;color:var(--muted)">
+          <span>20°C</span><span>40</span><span>60</span><span>80</span><span>100°C</span>
+        </div>
+        <span class="badge ${t < 55 ? 'g' : t < 70 ? 'y' : 'r'}" style="margin-top:8px;font-size:13px">
+          ${t < 40 ? 'NORMAL' : t < 55 ? 'WARM' : t < 70 ? 'HOT' : 'CRITICAL'}
+        </span>
+      </div>`;
+      }
+
+      else if (id === 's8') {
+        body.innerHTML = `
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Resampled waveform buffer — ADE9000 outputs 4 kSPS per channel. Showing live 3-phase voltage & current simulation.</p>
+      <div class="wf-wrap"><canvas id="wfCanvas"></canvas></div>
+      <div class="wf-legend">
+        <div class="wfl"><div class="wfl-dot" style="background:#38bdf8"></div>VA</div>
+        <div class="wfl"><div class="wfl-dot" style="background:#facc15"></div>VB (120°)</div>
+        <div class="wfl"><div class="wfl-dot" style="background:#22c55e"></div>VC (240°)</div>
+        <div class="wfl"><div class="wfl-dot" style="background:rgba(56,189,248,.5)"></div>IA</div>
+      </div>
+      <div class="div"></div>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px">Waveform Buffer Info</div>
+      <div class="row3">
+        <div class="info-card"><div class="ic-label">Sample Rate</div><div class="ic-val">4 kSPS</div></div>
+        <div class="info-card"><div class="ic-label">Samples / Channel</div><div class="ic-val">256</div></div>
+        <div class="info-card"><div class="ic-label">Channels</div><div class="ic-val">IA VA IB VB IC VC IN</div></div>
+        <div class="info-card"><div class="ic-label">Start Address</div><div class="ic-val">0x800</div></div>
+        <div class="info-card"><div class="ic-label">Frequency</div><div class="ic-val" id="wf-freq">${d.sec8.freq.toFixed(3)} Hz</div></div>
+      </div>
+      <div class="div"></div>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px">Voltage Harmonics (H1–H10)</div>
+      <div class="hchar" id="hChart"></div>`;
+        initWaveform(d);
+        buildHarmChart(d);
+      }
+
+      else if (id === 's9') {
+        const regs = d.sec9.regs;
+        body.innerHTML = `
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Direct SPI register read/write via <code style="color:var(--blue)">ADE9000.SPI_Read_16/32</code> and <code style="color:var(--blue)">SPI_Write_16/32</code></p>
+      <table class="reg-table">
+        <thead><tr><th>Register</th><th>Address</th><th>Size</th><th>Value (Hex)</th><th>Value (Dec)</th></tr></thead>
+        <tbody>
+        ${regs.map(r => `<tr>
+          <td style="font-weight:700;color:var(--txt)">${r.name}</td>
+          <td class="reg-hex">${r.addr}</td>
+          <td><span class="reg-size">${r.size}-bit</span></td>
+          <td class="reg-hex">0x${r.val.toString(16).toUpperCase().padStart(r.size / 4, '0')}</td>
+          <td style="color:var(--muted)">${r.val}</td>
+        </tr>`).join('')}
+        </tbody>
+      </table>
+      <div class="div"></div>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px">Example API Usage</div>
+      <pre style="font-family:monospace;font-size:11px;color:var(--blue);background:rgba(0,0,0,.4);padding:12px;border-radius:var(--r);overflow-x:auto;line-height:1.7">
+<span style="color:var(--muted)">// Read 16-bit</span>
+uint16_t val = ADE9000.SPI_Read_16(ADDR_CONFIG1);
+
+<span style="color:var(--muted)">// Read 32-bit</span>
+uint32_t val = ADE9000.SPI_Read_32(ADDR_VLEVEL);
+
+<span style="color:var(--muted)">// Write 16-bit</span>
+ADE9000.SPI_Write_16(ADDR_CONFIG1, 0x1234);
+
+<span style="color:var(--muted)">// Write 32-bit</span>
+ADE9000.SPI_Write_32(ADDR_VLEVEL, 0x12345678);</pre>`;
+      }
+    }
+
+    // ── Waveform canvas ───────────────────────────────────────────────────────────
+    let wfPhase = 0, wfRAF = null, wfFreq = 50;
+    function initWaveform(d) {
+      const canvas = document.getElementById('wfCanvas');
+      if (!canvas) return;
+      wfFreq = d.sec8.freq;
+      const ctx = canvas.getContext('2d');
+      function resize() { canvas.width = canvas.parentElement.clientWidth; canvas.height = canvas.parentElement.clientHeight; }
+      resize();
+      window.addEventListener('resize', resize);
+      if (wfRAF) cancelAnimationFrame(wfRAF);
+      (function frame() {
+        if (!document.getElementById('wfCanvas')) { cancelAnimationFrame(wfRAF); return; }
+        const W = canvas.width, H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+        ctx.beginPath(); ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 1;
+        ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
+        const draw = (color, offset, amp) => {
+          ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 2;
+          ctx.shadowColor = color; ctx.shadowBlur = 6;
+          for (let x = 0; x < W; x++) {
+            const t = (x / W) * 4 * Math.PI + wfPhase + offset;
+            const y = H / 2 - Math.sin(t) * (H * amp);
+            x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          }
+          ctx.stroke(); ctx.shadowBlur = 0;
+        };
+        draw('#38bdf8', 0, .38);
+        draw('#facc15', 2.094, .36);
+        draw('#22c55e', 4.189, .34);
+        draw('rgba(56,189,248,.45)', 0.3, .22);
+        wfPhase += 0.07;
+        wfRAF = requestAnimationFrame(frame);
+      })();
+    }
+
+    // ── Harmonics chart ───────────────────────────────────────────────────────────
+    const harmBase = [100, 2.8, 1.6, 0.9, 0.5, 0.4, 0.3, 0.2, 0.15, 0.1];
+    function buildHarmChart(d) {
+      const chart = document.getElementById('hChart'); if (!chart) return;
+      chart.innerHTML = '';
+      harmBase.forEach((h, i) => {
+        const pct = Math.min((h / 100) * 100, 100);
+        const col = i === 0 ? 'linear-gradient(180deg,#38bdf8,#0ea5e9)' : h > 2 ? 'linear-gradient(180deg,#f97316,#ea580c)' : h > 1 ? 'linear-gradient(180deg,#facc15,#ca8a04)' : 'linear-gradient(180deg,#38bdf8,#0369a1)';
+        chart.innerHTML += `<div class="hcol"><div class="hbar" style="height:${pct}%;background:${col}" title="H${i + 1}: ${h.toFixed(2)}%"></div><div class="hord">H${i + 1}</div></div>`;
+      });
+    }
+
+    // ── Health strip update ───────────────────────────────────────────────────────
+    const circ = 251.2;
+    function updateHealth(d) {
+      const score = DataSim.healthScore(d);
+      const hl = DataSim.healthLabel(score);
+      const arc = document.getElementById('harc');
+      arc.style.strokeDashoffset = circ - (score / 100) * circ;
+      arc.style.stroke = hl.clr;
+      document.getElementById('hnum').textContent = Math.round(score);
+      document.getElementById('hnum').style.color = hl.clr;
+      document.getElementById('hlbl').textContent = hl.label;
+      document.getElementById('hlbl').style.color = hl.clr;
+      document.getElementById('htagline').textContent =
+        hl.cls === 'green' ? '✅ System healthy – all parameters normal' :
+          hl.cls === 'yellow' ? '⚠️ Warning – some parameters need attention' :
+            '🚨 Danger – immediate action required';
+      // events mini
+      const em = document.getElementById('events-mini');
+      if (d.events.length === 0) {
+        em.innerHTML = '<span class="ev-pill ok">✅ No active events</span>';
+      } else {
+        em.innerHTML = d.events.map(e => `<span class="ev-pill ${e.sev}">${e.icon} ${e.type}</span>`).join('');
+      }
+      document.getElementById('upd').textContent = 'Last updated: ' + d.ts.toLocaleTimeString('en-IN');
+    }
+
+    // ── Badge colours ─────────────────────────────────────────────────────────────
+    function updateBadges(d) {
+      SECTIONS.forEach(s => {
+        const b = document.getElementById('badge-' + s.id);
+        const cls = s.badgeFn(d);
+        b.className = 'sec-btn-badge ' + (cls === 'ok' ? '' : cls === 'warn' ? 'warn' : 'danger');
+        b.style.background = cls === 'ok' ? 'var(--green)' : cls === 'warn' ? 'var(--yellow)' : 'var(--red)';
+      });
+    }
+
+    // ── Data subscribe ────────────────────────────────────────────────────────────
+    DataSim.subscribe(d => {
+      latestData = d;
+      updateHealth(d);
+      updateBadges(d);
+      if (currentPanel) renderPanel(currentPanel);
+      if (d.sec8 && document.getElementById('wf-freq'))
+        document.getElementById('wf-freq').textContent = d.sec8.freq.toFixed(3) + ' Hz';
+    });
+  </script>
+</body>
+
+</html>

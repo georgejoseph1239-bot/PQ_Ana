@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Smart Energy Guardian – Advanced Analysis</title>
+    <meta name="description"
+        content="Advanced power quality analysis: 3-phase voltage, current, harmonics THD, PQ events, waveform animation." />
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+        /* ── Page 2 Specific ── */
+
+        /* ── Three-phase grid ── */
+        .phase-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 14px;
+            margin-bottom: 28px;
+        }
+
+        .phase-cell {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 18px 14px;
+            text-align: center;
+        }
+
+        .phase-badge {
+            display: inline-block;
+            font-family: 'Orbitron', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 20px;
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--electric-blue);
+            margin-bottom: 10px;
+        }
+
+        .phase-val {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(20px, 4vw, 26px);
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .phase-unit {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .unbalance-bar-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin-bottom: 28px;
+        }
+
+        .unbal-label {
+            font-size: 13px;
+            color: var(--text-muted);
+            flex: 0 0 auto;
+        }
+
+        .unbal-bar-bg {
+            flex: 1;
+            height: 10px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .unbal-bar-fill {
+            height: 100%;
+            border-radius: 5px;
+            background: var(--electric-blue);
+            transition: width 0.8s ease;
+        }
+
+        .unbal-pct {
+            font-family: 'Orbitron', monospace;
+            font-size: 14px;
+            font-weight: 700;
+            flex: 0 0 auto;
+        }
+
+        /* ── Power Analysis table ── */
+        .power-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-bottom: 28px;
+        }
+
+        .power-cell {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 18px;
+            text-align: center;
+        }
+
+        .power-cell-icon {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .power-cell-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .power-cell-val {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(18px, 3.5vw, 22px);
+            font-weight: 800;
+            color: var(--electric-blue);
+        }
+
+        .power-cell-unit {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* ── Frequency with waveform ── */
+        .freq-wrapper {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: center;
+            margin-bottom: 28px;
+        }
+
+        .freq-card {
+            background: var(--bg-card);
+            border: 1px solid var(--electric-blue);
+            border-radius: var(--radius-lg);
+            padding: 24px 32px;
+            text-align: center;
+            min-width: 160px;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.15);
+        }
+
+        .freq-val {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(28px, 6vw, 42px);
+            font-weight: 900;
+            color: var(--electric-blue);
+            text-shadow: 0 0 20px rgba(56, 189, 248, 0.6);
+        }
+
+        .freq-lbl {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .waveform-wrap {
+            flex: 1;
+            min-width: 240px;
+            height: 80px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            position: relative;
+        }
+
+        canvas#waveCanvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ── Harmonics bar chart ── */
+        .harmonics-container {
+            margin-bottom: 28px;
+        }
+
+        .thd-summary {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .thd-badge {
+            flex: 1;
+            min-width: 140px;
+            padding: 14px 18px;
+            border-radius: var(--radius);
+            text-align: center;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+        }
+
+        .thd-badge-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .thd-badge-val {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(20px, 4vw, 26px);
+            font-weight: 800;
+        }
+
+        .harm-chart {
+            display: flex;
+            align-items: flex-end;
+            gap: 6px;
+            height: 160px;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+        }
+
+        .harm-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 4px;
+            height: 100%;
+        }
+
+        .harm-bar {
+            width: 100%;
+            min-height: 2px;
+            border-radius: 3px 3px 0 0;
+            background: var(--electric-blue);
+            transition: height 0.6s ease;
+            position: relative;
+        }
+
+        .harm-bar.fund-bar {
+            background: linear-gradient(180deg, #38bdf8, #0ea5e9);
+        }
+
+        .harm-bar.harm-bar-orange {
+            background: linear-gradient(180deg, #f97316, #ea580c);
+        }
+
+        .harm-bar.harm-bar-yellow {
+            background: linear-gradient(180deg, #facc15, #ca8a04);
+        }
+
+        .harm-order {
+            font-size: 9px;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        /* ── PQ Events ── */
+        .events-container {
+            margin-bottom: 32px;
+        }
+
+        .event-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 18px;
+            border-radius: 12px;
+            border: 1px solid;
+            margin-bottom: 10px;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        .event-icon {
+            font-size: 22px;
+            flex: 0 0 auto;
+        }
+
+        .event-type {
+            font-family: 'Orbitron', monospace;
+            font-size: 13px;
+            font-weight: 700;
+            flex: 0 0 auto;
+            min-width: 120px;
+        }
+
+        .event-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            flex: 1;
+        }
+
+        .event-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex: 0 0 auto;
+        }
+
+        .event-row.ev-red {
+            background: rgba(239, 68, 68, 0.08);
+            border-color: var(--red);
+        }
+
+        .event-row.ev-red .event-type {
+            color: var(--red);
+        }
+
+        .event-row.ev-red .event-dot {
+            background: var(--red);
+        }
+
+        .event-row.ev-yellow {
+            background: rgba(250, 204, 21, 0.08);
+            border-color: var(--yellow);
+        }
+
+        .event-row.ev-yellow .event-type {
+            color: var(--yellow);
+        }
+
+        .event-row.ev-yellow .event-dot {
+            background: var(--yellow);
+        }
+
+        .no-events {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 16px 20px;
+            background: rgba(34, 197, 94, 0.08);
+            border: 1px solid var(--green);
+            border-radius: 12px;
+            font-size: 14px;
+            color: var(--green);
+            font-weight: 600;
+        }
+
+        /* ── Sag / Swell / Interruption / Flicker status grid ── */
+        .pq-status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .pq-status-cell {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            text-align: center;
+        }
+
+        .pq-status-icon {
+            font-size: 24px;
+            margin-bottom: 6px;
+        }
+
+        .pq-status-name {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .pq-status-val {
+            font-family: 'Orbitron', monospace;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        /* ── Nav buttons ── */
+        .page2-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding-bottom: 32px;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-wrapper">
+
+        <!-- ── Top Nav ── -->
+        <nav class="top-nav">
+            <div class="nav-brand">
+                <span class="nav-logo-icon">⚡</span>
+                <div>
+                    <div class="nav-title">AI Smart Energy Guardian</div>
+                    <div class="nav-subtitle">Advanced Power Quality Analysis</div>
+                </div>
+            </div>
+            <div class="nav-right">
+                <div class="live-badge">
+                    <div class="live-dot"></div>
+                    LIVE
+                </div>
+                <div class="time-display" id="clock">--:--:--</div>
+            </div>
+        </nav>
+
+        <!-- ── 1. Voltage Section ── -->
+        <div class="section-heading">🔌 Voltage – Three Phase (RMS)</div>
+        <div class="phase-grid" id="voltage-phase-grid">
+            <div class="phase-cell">
+                <div class="phase-badge">L1</div>
+                <div class="phase-val" id="vL1">--</div>
+                <div class="phase-unit">Volts (V)</div>
+            </div>
+            <div class="phase-cell">
+                <div class="phase-badge">L2</div>
+                <div class="phase-val" id="vL2">--</div>
+                <div class="phase-unit">Volts (V)</div>
+            </div>
+            <div class="phase-cell">
+                <div class="phase-badge">L3</div>
+                <div class="phase-val" id="vL3">--</div>
+                <div class="phase-unit">Volts (V)</div>
+            </div>
+            <div class="phase-cell">
+                <div class="phase-badge" style="background:rgba(250,204,21,0.15);color:var(--yellow)">AVG</div>
+                <div class="phase-val" id="vAvg">--</div>
+                <div class="phase-unit">Volts (V)</div>
+            </div>
+        </div>
+
+        <!-- Voltage Unbalance -->
+        <div class="unbalance-bar-row">
+            <div class="unbal-label">⚖️ Voltage Unbalance</div>
+            <div class="unbal-bar-bg">
+                <div class="unbal-bar-fill" id="unbal-fill" style="width:0%"></div>
+            </div>
+            <div class="unbal-pct" id="unbal-pct" style="color:var(--electric-blue)">0.0%</div>
+        </div>
+
+        <!-- ── 2. Current Section ── -->
+        <div class="section-heading">⚡ Current – Three Phase (RMS)</div>
+        <div class="phase-grid" style="margin-bottom:28px;">
+            <div class="phase-cell">
+                <div class="phase-badge" style="background:rgba(239,68,68,0.15);color:var(--red)">I1</div>
+                <div class="phase-val" id="iL1">--</div>
+                <div class="phase-unit">Amperes (A)</div>
+            </div>
+            <div class="phase-cell">
+                <div class="phase-badge" style="background:rgba(239,68,68,0.15);color:var(--red)">I2</div>
+                <div class="phase-val" id="iL2">--</div>
+                <div class="phase-unit">Amperes (A)</div>
+            </div>
+            <div class="phase-cell">
+                <div class="phase-badge" style="background:rgba(239,68,68,0.15);color:var(--red)">I3</div>
+                <div class="phase-val" id="iL3">--</div>
+                <div class="phase-unit">Amperes (A)</div>
+            </div>
+        </div>
+
+        <!-- ── 3. Power Analysis ── -->
+        <div class="section-heading">💡 Power Analysis</div>
+        <div class="power-grid">
+            <div class="power-cell">
+                <div class="power-cell-icon">🔋</div>
+                <div class="power-cell-label">Active Power (P)</div>
+                <div class="power-cell-val" id="pActive">--</div>
+                <div class="power-cell-unit">kW &nbsp;<span style="color:#475569;">P = V·I·cosΦ</span></div>
+            </div>
+            <div class="power-cell">
+                <div class="power-cell-icon">🌀</div>
+                <div class="power-cell-label">Reactive Power (Q)</div>
+                <div class="power-cell-val" id="pReactive" style="color:var(--yellow)">--</div>
+                <div class="power-cell-unit">kVAR &nbsp;<span style="color:#475569;">Q = V·I·sinΦ</span></div>
+            </div>
+            <div class="power-cell">
+                <div class="power-cell-icon">⚡</div>
+                <div class="power-cell-label">Apparent Power (S)</div>
+                <div class="power-cell-val" id="pApparent" style="color:var(--text-muted)">--</div>
+                <div class="power-cell-unit">kVA &nbsp;<span style="color:#475569;">S = V·I</span></div>
+            </div>
+            <div class="power-cell">
+                <div class="power-cell-icon">📈</div>
+                <div class="power-cell-label">Power Factor</div>
+                <div class="power-cell-val" id="pPF">--</div>
+                <div class="power-cell-unit"><span style="color:#475569;">PF = P/S</span></div>
+            </div>
+        </div>
+
+        <!-- ── 4. Frequency ── -->
+        <div class="section-heading">〰️ Frequency</div>
+        <div class="freq-wrapper glow-card" style="margin-bottom:28px;">
+            <div class="freq-card">
+                <div class="freq-val" id="freqVal">--</div>
+                <div class="freq-lbl">Hz &nbsp;(Nominal 50 Hz)</div>
+                <div style="margin-top:10px;" id="freq-status-badge"></div>
+            </div>
+            <div class="waveform-wrap">
+                <canvas id="waveCanvas"></canvas>
+            </div>
+        </div>
+
+        <!-- ── 5. Harmonics ── -->
+        <div class="section-heading">🌊 Harmonics & Power Cleanliness</div>
+        <div class="harmonics-container">
+            <div class="thd-summary">
+                <div class="thd-badge">
+                    <div class="thd-badge-label">Voltage THD</div>
+                    <div class="thd-badge-val" id="thdVolt">--</div>
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">THD = √(V₂²+…+Vₙ²)/V₁ × 100
+                    </div>
+                </div>
+                <div class="thd-badge">
+                    <div class="thd-badge-label">Current THD</div>
+                    <div class="thd-badge-val" id="thdCurr">--</div>
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Limit: 5% (IEEE 519)</div>
+                </div>
+            </div>
+
+            <!-- Bar chart -->
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">Voltage Harmonics (orders H1–H10) as
+                % of Fundamental</div>
+            <div class="harm-chart" id="harm-chart">
+                <!-- Bars injected by JS -->
+            </div>
+        </div>
+
+        <!-- ── 6. PQ Events ── -->
+        <div class="section-heading">⚠️ Power Quality Events</div>
+        <div class="pq-status-grid">
+            <div class="pq-status-cell">
+                <div class="pq-status-icon">⬇️</div>
+                <div class="pq-status-name">Voltage Sag</div>
+                <div class="pq-status-val" id="ev-sag" style="color:var(--green)">NONE</div>
+            </div>
+            <div class="pq-status-cell">
+                <div class="pq-status-icon">⬆️</div>
+                <div class="pq-status-name">Voltage Swell</div>
+                <div class="pq-status-val" id="ev-swell" style="color:var(--green)">NONE</div>
+            </div>
+            <div class="pq-status-cell">
+                <div class="pq-status-icon">🚫</div>
+                <div class="pq-status-name">Interruption</div>
+                <div class="pq-status-val" id="ev-int" style="color:var(--green)">NONE</div>
+            </div>
+            <div class="pq-status-cell">
+                <div class="pq-status-icon">💫</div>
+                <div class="pq-status-name">Flicker</div>
+                <div class="pq-status-val" id="ev-flicker" style="color:var(--green)">NONE</div>
+            </div>
+        </div>
+
+        <div class="events-container" id="events-list">
+            <div class="no-events">✅ No power quality events detected. Supply is stable.</div>
+        </div>
+
+        <!-- ── Nav ── -->
+        <div class="page2-nav">
+            <a href="index.html" class="btn-secondary">← Back to Dashboard</a>
+            <div style="font-size:11px;color:var(--text-muted);" id="last-updated-p2">Last updated: --</div>
+        </div>
+
+    </div><!-- end app-wrapper -->
+
+    <script src="data.js"></script>
+    <script>
+        // ── Clock ──────────────────────────────────────────────────
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').textContent =
+                now.toLocaleTimeString('en-IN', { hour12: false });
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // ── Waveform Animation ─────────────────────────────────────
+        const canvas = document.getElementById('waveCanvas');
+        const ctx = canvas.getContext('2d');
+        let wavePhase = 0;
+        let waveFreq = 50;
+
+        function resizeCanvas() {
+            const wrapper = canvas.parentElement;
+            canvas.width = wrapper.clientWidth;
+            canvas.height = wrapper.clientHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        function drawWave() {
+            const W = canvas.width, H = canvas.height;
+            ctx.clearRect(0, 0, W, H);
+
+            // Grid line
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+            ctx.lineWidth = 1;
+            ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2);
+            ctx.stroke();
+
+            // Sine wave
+            ctx.beginPath();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.shadowColor = '#38bdf8';
+            ctx.shadowBlur = 8;
+            for (let x = 0; x < W; x++) {
+                const t = (x / W) * 2 * Math.PI * (waveFreq / 10) + wavePhase;
+                const y = H / 2 - Math.sin(t) * (H * 0.38);
+                x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            wavePhase += 0.08;
+            requestAnimationFrame(drawWave);
+        }
+        drawWave();
+
+        // ── Harmonics chart build ──────────────────────────────────
+        function buildHarmChart() {
+            const chart = document.getElementById('harm-chart');
+            chart.innerHTML = '';
+            for (let i = 1; i <= 10; i++) {
+                const col = document.createElement('div');
+                col.className = 'harm-col';
+                col.innerHTML = `
+        <div class="harm-bar" id="hbar-${i}" style="height:2px"></div>
+        <div class="harm-order">H${i}</div>
+      `;
+                chart.appendChild(col);
+            }
+        }
+        buildHarmChart();
+
+        function updateHarmChart(harm_v) {
+            // Normalize relative to fundamental (H1 = 100 units → max bar height = 100%)
+            const maxH = 100; // H1
+            for (let i = 1; i <= 10; i++) {
+                const bar = document.getElementById(`hbar-${i}`);
+                const pct = Math.min((harm_v[i] / maxH) * 100, 100);
+                bar.style.height = pct + '%';
+                if (i === 1) {
+                    bar.className = 'harm-bar fund-bar';
+                } else if (harm_v[i] > 3) {
+                    bar.className = 'harm-bar harm-bar-orange';
+                } else if (harm_v[i] > 1.5) {
+                    bar.className = 'harm-bar harm-bar-yellow';
+                } else {
+                    bar.className = 'harm-bar';
+                }
+                // Tooltip value on the bar
+                bar.title = `H${i}: ${harm_v[i].toFixed(2)}%`;
+            }
+        }
+
+        // ── Helper: color status ───────────────────────────────────
+        const cmap = {
+            green: { c: '#22c55e' },
+            yellow: { c: '#facc15' },
+            red: { c: '#ef4444' },
+            blue: { c: '#38bdf8' },
+        };
+
+        // ── Data subscription ──────────────────────────────────────
+        DataSim.subscribe(d => {
+            // ── Voltages
+            document.getElementById('vL1').textContent = d.V1.toFixed(1);
+            document.getElementById('vL2').textContent = d.V2.toFixed(1);
+            document.getElementById('vL3').textContent = d.V3.toFixed(1);
+            document.getElementById('vAvg').textContent = d.vAvg.toFixed(1);
+
+            // Voltage unbalance
+            const unbalPct = d.vUnbalance;
+            const unbalClamp = Math.min(unbalPct, 10); // max 10% display scale
+            document.getElementById('unbal-fill').style.width = (unbalClamp * 10) + '%';
+            const unbalColor = unbalPct < 1 ? '#22c55e' : unbalPct < 3 ? '#facc15' : '#ef4444';
+            document.getElementById('unbal-pct').style.color = unbalColor;
+            document.getElementById('unbal-pct').textContent = unbalPct.toFixed(2) + '%';
+            document.getElementById('unbal-fill').style.background = unbalColor;
+
+            // ── Currents
+            document.getElementById('iL1').textContent = d.I1.toFixed(1);
+            document.getElementById('iL2').textContent = d.I2.toFixed(1);
+            document.getElementById('iL3').textContent = d.I3.toFixed(1);
+
+            // ── Power
+            document.getElementById('pActive').textContent = d.P.toFixed(3);
+            document.getElementById('pReactive').textContent = d.Q.toFixed(3);
+            document.getElementById('pApparent').textContent = d.S.toFixed(3);
+            const pfEl = document.getElementById('pPF');
+            pfEl.textContent = d.PF_calc;
+            pfEl.style.color = parseFloat(d.PF_calc) >= 0.9 ? '#22c55e' : '#ef4444';
+
+            // ── Frequency
+            document.getElementById('freqVal').textContent = d.freq.toFixed(3);
+            waveFreq = d.freq;
+            const fOk = d.freq >= 49.5 && d.freq <= 50.5;
+            const fbadge = document.getElementById('freq-status-badge');
+            fbadge.innerHTML = `<span style="
+      display:inline-block;
+      font-family:'Orbitron',monospace;
+      font-size:12px;
+      font-weight:700;
+      padding:4px 14px;
+      border-radius:20px;
+      background:${fOk ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)'};
+      color:${fOk ? '#22c55e' : '#ef4444'};
+      border:1px solid ${fOk ? '#22c55e' : '#ef4444'};
+    ">${fOk ? '✅ STABLE' : '⚠ DEVIATION'}</span>`;
+
+            // ── THD
+            const thdVEl = document.getElementById('thdVolt');
+            thdVEl.textContent = d.thdV.toFixed(2) + '%';
+            thdVEl.style.color = d.thdV <= 5 ? '#22c55e' : '#ef4444';
+
+            const thdCEl = document.getElementById('thdCurr');
+            thdCEl.textContent = d.thdI.toFixed(2) + '%';
+            thdCEl.style.color = d.thdI <= 5 ? '#22c55e' : '#ef4444';
+
+            // Harm chart
+            updateHarmChart(d.harm_v);
+
+            // ── PQ Events
+            const sagV = 230 * 0.90;  // 207V
+            const swellV = 230 * 1.10; // 253V
+
+            const sagEl = document.getElementById('ev-sag');
+            const swellEl = document.getElementById('ev-swell');
+            const intEl = document.getElementById('ev-int');
+            const flickerEl = document.getElementById('ev-flicker');
+
+            if (d.V1 < sagV) {
+                sagEl.textContent = 'DETECTED';
+                sagEl.style.color = '#ef4444';
+            } else {
+                sagEl.textContent = 'NONE';
+                sagEl.style.color = '#22c55e';
+            }
+
+            if (d.V1 > swellV) {
+                swellEl.textContent = 'DETECTED';
+                swellEl.style.color = '#ef4444';
+            } else {
+                swellEl.textContent = 'NONE';
+                swellEl.style.color = '#22c55e';
+            }
+
+            // Interruption: V < 10% nominal
+            if (d.V1 < 23) {
+                intEl.textContent = 'DETECTED';
+                intEl.style.color = '#ef4444';
+            } else {
+                intEl.textContent = 'NONE';
+                intEl.style.color = '#22c55e';
+            }
+
+            // Flicker: high THD proxy
+            if (d.thdV > 6 || d.vUnbalance > 3) {
+                flickerEl.textContent = 'DETECTED';
+                flickerEl.style.color = '#facc15';
+            } else {
+                flickerEl.textContent = 'NONE';
+                flickerEl.style.color = '#22c55e';
+            }
+
+            // Event list
+            const evList = document.getElementById('events-list');
+            if (d.events.length === 0) {
+                evList.innerHTML = '<div class="no-events">✅ No power quality events detected. Supply is stable.</div>';
+            } else {
+                evList.innerHTML = d.events.map(ev => `
+        <div class="event-row ev-${ev.severity}">
+          <span class="event-icon">${ev.icon}</span>
+          <span class="event-type">${ev.type}</span>
+          <span class="event-desc">${ev.desc}</span>
+          <div class="event-dot"></div>
+        </div>
+      `).join('');
+            }
+
+            // Timestamp
+            document.getElementById('last-updated-p2').textContent =
+                'Last updated: ' + d.timestamp.toLocaleTimeString('en-IN');
+        });
+    </script>
+</body>
+
+</html>
